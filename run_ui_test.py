@@ -5,7 +5,7 @@ from llm_tester.ui_tester import run_ui_test
 @click.command()
 @click.option(
     "--url",
-    default="https://sea-lion-app-q6nwz.ondigitalocean.app/calculator",
+    default="https://sea-lion-app-q6nwz.ondigitalocean.app/sample1",
     help="The URL of the web application to test.",
 )
 @click.option(

@@ -97,6 +97,15 @@ def run_ui_test(url, delay, interactions, load_wait_time, test_type, output_dir)
     for i in range(interactions):
         # Refresh the list of buttons before each interaction
         buttons = browser.find_elements(By.XPATH, "//button")
+
+        # print("\n== BUTTONS FOUND =")
+        # if not buttons:
+        #         print("can't find buton in DOM!")
+        # else:
+        #         for i, button in enumerate(buttons, start=1):
+        #             print(f"{i}. outerHTML: {button.get_attribute('outerHTML')}")
+       
+        
         display_element = browser.find_element(By.ID, "display")
 
         element = None
@@ -105,13 +114,27 @@ def run_ui_test(url, delay, interactions, load_wait_time, test_type, output_dir)
             element = random.choice(buttons)
         elif test_type in ["gpt-4", "gpt-3.5-turbo"]:
             # Create list of clickable elements using IDs
-            clickable_elements_data = [button.get_attribute("id") for button in buttons]
+            clickable_elements_data = []
+            for button in buttons:
+                btn_id = button.get_attribute("id")
+                if btn_id:
+                    clickable_elements_data.append(btn_id)
+                else:
+                    onclick_val = button.get_attribute("onclick")
+                    text_val = button.text.strip()
+                    clickable_elements_data.append(f"onclick:{onclick_val}|text:{text_val}")
+            print("=== CLICKABLE ELEMENTS ==")
+            for idx, elem in enumerate(clickable_elements_data, start=1):
+                print(f"{idx}. {elem}")
+
 
             # Create the prompt for the GPT model with task description
             prompt = (
                 f"Given a web application, you are tasked with testing its functionality. "
                 f"Here is the filtered HTML source code of the web application: '{filtered_html}'. "
-                f"Here are the available interactable GUI elements: {clickable_elements_data}. "
+                # f"Here are the available interactable GUI elements: {clickable_elements_data}. "
+                #  f"You must ONLY select IDs from this list and NEVER invent new ones. "
+                f"Here are the IDs of elements you are allowed to click (choose only from this list): {clickable_elements_data}. "
                 f"Here are the ordered past actions that you have done for this test (first element was the first action of the test and the last element was the previous action): {format_past_actions(past_actions)}"
                 f"Please output the id of the element to click on next and provide a brief explanation or reasoning for your choice. "
                 f"Remember, the goal is to test as many different features as possible to find potential bugs and make sure to include edge cases."
@@ -159,12 +182,22 @@ def run_ui_test(url, delay, interactions, load_wait_time, test_type, output_dir)
                     function_args.get("explanation"), log_messages
                 )
 
+
                 for button in buttons:
-                    if button.get_attribute("id") == action_id:
+                    btn_id = button.get_attribute("id")
+                    onclick_val = button.get_attribute("onclick")
+                    text_val = button.text.strip()
+ 
+                    if btn_id and action_id == f"id:{btn_id}":
                         element = button
                         break
+                    
+                    elif action_id == f"onclick:{onclick_val}|text:{text_val}":
+                        element = button
+                        break
+
                 if not element:
-                    raise Exception(f"No button found with id: {action_id}")
+                    raise Exception(f"No button found matching: {action_id}")
             else:
                 raise Exception(
                     f"The model did not make a function call in the response: {response_message}"
@@ -220,14 +253,35 @@ def run_ui_test(url, delay, interactions, load_wait_time, test_type, output_dir)
 
     # Extract and log the code coverage data after all interactions
     coverage_json_string = browser.execute_script("return JSON.stringify(coverage)")
+    
     coverage_data = json.loads(coverage_json_string)
-    covered_blocks = sum(
-        1
-        for function in coverage_data.values()
-        for block, times in function.items()
-        if times > 0
-    )
-    total_blocks = sum(len(function) for function in coverage_data.values())
+    print(json.dumps(coverage_data, indent=2))
+    # #debug
+    # print(type(coverage_data))
+    # for key, value in coverage_data.items():
+    #     print(f"Key: {key}, Type of value: {type(value)}")
+    # #enddebug
+    # covered_blocks = sum(
+    #     1
+    #     for function in coverage_data.values()
+    #     for block, times in function.items()
+    #     if times > 0
+    # )
+    # total_blocks = sum(len(function) for function in coverage_data.values())
+    covered_blocks = 0
+    total_blocks = 0
+
+    for key, value in coverage_data.items():
+        if isinstance(value, dict):
+            for block, times in value.items():
+                total_blocks += 1
+                if times > 0:
+                    covered_blocks += 1
+        elif isinstance(value, int):
+            total_blocks += 1
+            if value > 0:
+                covered_blocks += 1
+
     coverage_percentage = (
         round((covered_blocks / total_blocks) * 100, 2) if total_blocks > 0 else 0
     )
