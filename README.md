@@ -48,7 +48,7 @@ pip install selenium click
 You can run the script using the following command:
 
 ```shell
-python run_ui_test.py --url <url_of_web_application> --delay <delay_between_actions> --interactions <number_of_interactions> --load-wait-time <time_to_wait_for_page_load>
+python run_ui_test.py --url <url_of_web_application> --delay <delay_between_actions> --interactions <number_of_interactions> --load-wait-time <time_to_wait_for_page_load> --test-type <model-to-test>
 ```
 
 The script accepts the following parameters:

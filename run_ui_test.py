@@ -34,8 +34,15 @@ from llm_tester.ui_tester import run_ui_test
     default="results",
     help="The directory where the output files will be stored.",
 )
-def main(url, delay, interactions, load_wait_time, test_type, output_dir):
-    run_ui_test(url, delay, interactions, load_wait_time, test_type, output_dir)
+#adding focus arrea option
+@click.option(
+    "--focus-buttons",
+    default="",
+    help="Focus button for testing. Sepearate multiple buttons with commas.",
+)
+def main(url, delay, interactions, load_wait_time, test_type, output_dir,focus_buttons=None):
+    focus_list = [b.strip() for b in focus_buttons.split(",") if b.strip()]
+    run_ui_test(url, delay, interactions, load_wait_time, test_type, output_dir,focus_list)
 
 
 if __name__ == "__main__":
